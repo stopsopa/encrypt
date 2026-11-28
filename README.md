@@ -39,23 +39,35 @@ chmod 755 ~/.ssenc/ssenc
 ~/.ssenc/ssenc --version
 ```
 
-Add one line to the startup file of your shell. Run **one** of the two blocks, once: the first is
-for zsh (`~/.zshrc`), the second for bash (`~/.bashrc`):
+Add one line to the startup file of your shell. Run **one** of the two blocks: the first is for
+zsh (`~/.zshrc`), the second for bash (`~/.bashrc`). It is safe to run it again: when the line is
+already there (the comment `# ssenc - https://github.com/stopsopa/encrypt` is what is looked for),
+nothing is added:
 
 ```sh
-cat <<'EEE' >> ~/.zshrc
+if grep -qF '# ssenc - https://github.com/stopsopa/encrypt' ~/.zshrc 2> /dev/null; then
+  echo "already in ~/.zshrc, nothing added"
+else
+  cat <<'EEE' >> ~/.zshrc
 
 # ssenc - https://github.com/stopsopa/encrypt
 export PATH="${HOME}/.ssenc:${PATH}"
 EEE
+  echo "added to ~/.zshrc"
+fi
 ```
 
 ```sh
-cat <<'EEE' >> ~/.bashrc
+if grep -qF '# ssenc - https://github.com/stopsopa/encrypt' ~/.bashrc 2> /dev/null; then
+  echo "already in ~/.bashrc, nothing added"
+else
+  cat <<'EEE' >> ~/.bashrc
 
 # ssenc - https://github.com/stopsopa/encrypt
 export PATH="${HOME}/.ssenc:${PATH}"
 EEE
+  echo "added to ~/.bashrc"
+fi
 ```
 
 Open a **new terminal** and check that it works, without any path:
