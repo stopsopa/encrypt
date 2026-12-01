@@ -1,5 +1,57 @@
 # ssenc1 format specification
 
+## Glossary
+
+Informative. Acronyms and abbreviations used in this document.
+
+| Term | Expansion | Meaning here |
+|---|---|---|
+| AD (`ad`) | Associated Data | Bytes that are authenticated together with a plaintext but not encrypted and not stored; decryption fails unless the same value is supplied. |
+| AES | Advanced Encryption Standard | Block cipher (FIPS 197); used with a 256-bit key. |
+| AES-256-CTR | AES, 256-bit key, Counter mode | AES used as a stream cipher: a 16-byte counter block is encrypted and incremented to produce the keystream. |
+| Argon2id | (name, not an acronym) | Memory-hard password hashing function (RFC 9106); turns a password into a KEK. |
+| ASCII | American Standard Code for Information Interchange | 7-bit character set; all fixed strings of the format are ASCII. |
+| base64url (`b64url`) | Base 64, URL-safe alphabet | RFC 4648 §5 encoding of bytes with `A-Z a-z 0-9 - _`; here always without `=` padding. |
+| CLI | Command-Line Interface | The `ssenc` command (section 7). |
+| CR | Carriage Return | Byte 0x0d. |
+| CRLF | Carriage Return + Line Feed | Bytes 0x0d 0x0a; the Windows line terminator. |
+| `ct` | ciphertext | Encrypted bytes. |
+| CTR | Counter (mode) | See AES-256-CTR. |
+| DEK | Data Encryption Key | Random 32-byte key the body is encrypted with; stored only in wrapped form, once per slot. |
+| ENV | Environment | Error kind: something outside the file and the arguments is missing (ssh-agent, key, tool). |
+| HKDF | HMAC-based Key Derivation Function | RFC 5869; derives independent keys from one key. `HKDF32` is HKDF-SHA-256 with a 32-byte output. |
+| HMAC | Hash-based Message Authentication Code | RFC 2104 keyed hash; here always HMAC-SHA-256. |
+| IKM (`ikm`) | Input Keying Material | The secret input of HKDF. |
+| IV (`iv`) | Initialization Vector | Initial counter block of AES-256-CTR; here derived from the tag. |
+| JSON | JavaScript Object Notation | Output format of `inspect`. |
+| KDF | Key Derivation Function | Function that derives a key from a secret; `--kdf` selects the Argon2id cost. |
+| KEK | Key Encryption Key | 32-byte key derived from a password or an ssh signature; only wraps the DEK. |
+| KiB | Kibibyte | 1024 bytes; unit of the Argon2id memory parameter `m`. |
+| LF | Line Feed | Byte 0x0a; the Unix line terminator. |
+| MAC | Message Authentication Code | Keyed checksum proving that data was not modified (`K_*_mac`, the seal). |
+| `p` | parallelism | Argon2id number of lanes. |
+| PRK | Pseudorandom Key | Intermediate key of HKDF (output of its extract step). |
+| `pt` | plaintext | Bytes before encryption. |
+| `pw` | password | Slot type opened with a password. |
+| RFC | Request for Comments | Internet standards documents (4648 base64, 5869 HKDF, 3629 UTF-8). |
+| RSA | Rivest–Shamir–Adleman | Public-key algorithm of `ssh-rsa` keys; signatures here use `rsa-sha2-512`. |
+| SHA | Secure Hash Algorithm | SHA-256 and SHA-512 (FIPS 180-4) hash functions. |
+| SIV | Synthetic Initialization Vector | Deterministic authenticated encryption: the IV is the MAC of the plaintext, so equal inputs give equal outputs and the IV doubles as authentication tag (section 1.2). |
+| SP | Space | Byte 0x20. |
+| SSH | Secure Shell | Its keys and `ssh-agent` are used to open ssh slots. |
+| SSHSIG | SSH Signature | OpenSSH format for signing arbitrary data (`ssh-keygen -Y sign`); defines the bytes that are actually signed. |
+| `t` | time cost | Argon2id number of iterations. |
+| TAB | Horizontal Tab | Byte 0x09. |
+| `u32be`, `u64be` | unsigned 32/64-bit integer, big-endian | Fixed-width encoding of a number, most significant byte first. |
+| UTF-8 | Unicode Transformation Format, 8-bit | RFC 3629 text encoding; decides what `--mode auto` treats as text. |
+| `ws` | whitespace | Header option: keep leading and trailing SP/TAB of every line in clear. |
+
+Other terms: **slot** — one header line holding the DEK wrapped for one key; **wrap** —
+encrypt the DEK under a KEK; **tag** — the 16-byte authentication value at the start of
+every SIV output; **seal** — optional MAC over the header line and the whole body;
+**salt** — random public bytes that make each key derivation unique; **token** — one
+encrypted line in base64url.
+
 Normative. Every implementation in this repository must produce and accept exactly this.
 `||` is byte concatenation. `u64be(n)` is 8 bytes big-endian. `b64url(x)` is RFC 4648 §5
 base64url **without** `=` padding; a reader rejects characters outside the alphabet and
